@@ -1,0 +1,119 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+
+ALTER TABLE exams
+ADD COLUMN IF NOT EXISTS exam_type VARCHAR(20) NOT NULL DEFAULT 'contest';
+
+
+CREATE TABLE IF NOT EXISTS contest_questions
+(
+  question_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  exam_id UUID NOT NULL
+    REFERENCES exams(exam_id)
+    ON DELETE CASCADE,
+
+  question_text TEXT NOT NULL,
+  question_type VARCHAR(20) DEFAULT 'mcq',
+  marks INTEGER DEFAULT 1,
+  keywords JSONB,
+
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+CREATE TABLE IF NOT EXISTS contest_options
+(
+  option_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  question_id UUID NOT NULL
+    REFERENCES contest_questions(question_id)
+    ON DELETE CASCADE,
+
+  option_text TEXT NOT NULL,
+  is_correct BOOLEAN DEFAULT false
+);
+
+
+
+
+
+
+CREATE TABLE IF NOT EXISTS contest_coding_questions
+(
+  coding_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  question_id UUID NOT NULL
+    REFERENCES contest_questions(question_id)
+    ON DELETE CASCADE,
+
+  title TEXT,
+  description TEXT,
+  language VARCHAR(30),
+  starter_code TEXT,
+
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+
+CREATE TABLE IF NOT EXISTS contest_test_cases
+(
+  testcase_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  coding_id UUID NOT NULL
+    REFERENCES contest_coding_questions(coding_id)
+    ON DELETE CASCADE,
+
+  input TEXT,
+  expected_output TEXT,
+  is_hidden BOOLEAN DEFAULT FALSE,
+
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+CREATE TABLE IF NOT EXISTS contest_submissions
+(
+  submission_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  contest_id UUID NOT NULL
+    REFERENCES exams(exam_id)
+    ON DELETE CASCADE,
+
+  student_id UUID NOT NULL
+    REFERENCES users(user_id)
+    ON DELETE CASCADE,
+
+  submitted_at TIMESTAMP DEFAULT NOW(),
+
+  total_marks INT DEFAULT 0,
+  obtained_marks INT DEFAULT 0,
+
+  UNIQUE (contest_id, student_id)
+);
+
+
+
+CREATE TABLE IF NOT EXISTS contest_submission_answers
+(
+  submission_id UUID
+    REFERENCES contest_submissions(submission_id)
+    ON DELETE CASCADE,
+
+  question_id UUID
+    REFERENCES contest_questions(question_id)
+    ON DELETE CASCADE,
+
+  option_id UUID
+    REFERENCES contest_options(option_id),
+
+  descriptive_answer TEXT,
+  marks_obtained INTEGER DEFAULT 0,
+
+  PRIMARY KEY (submission_id, question_id)
+);
+
+
+
+
